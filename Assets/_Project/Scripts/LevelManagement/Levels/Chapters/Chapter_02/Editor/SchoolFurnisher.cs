@@ -32,7 +32,8 @@ public static class SchoolFurnisher
 {
     private const string LevelName = "Level_09";
     private const string GroupName = "Furniture";
-    private const string SignFont = "Assets/TextMesh Pro/Resources/Fonts & Materials/Inkfree SDF.asset";
+    private const string SignFont = "Assets/TextMesh Pro/Resources/Fonts & Materials/NormalFont_SDF 1.asset";   // the game's own lettering, as on its hints
+    private const string LetteringPath = "Assets/_Project/Materials/School/School_Lettering.mat";
     private const string SchedulePath = "Assets/_Project/Sprites/Props/School_Schedule.png";
     private const string PlatePath = "Assets/_Project/Sprites/School/School_Sign_Plate.png";
 
@@ -511,7 +512,7 @@ public static class SchoolFurnisher
         return sb.ToString();
     }
 
-    // a doodled plate with a handwritten word, like the door signs
+    // a doodled plate with a word on it, like the door signs
     private static void Sign(Transform parent, string text, Vector3 position, float yaw)
     {
         var sign = Group(parent, "Sign_" + text);
@@ -537,7 +538,7 @@ public static class SchoolFurnisher
         GameObjectUtility.SetStaticEditorFlags(go, _static);
     }
 
-    // handwritten text on something's front (+z), centred at localPosition, fitted into width x height
+    // lettering on something's front (+z), centred at localPosition, fitted into width x height
     private static void Label(Transform parent, string text, Vector3 localPosition, float width, float height, Color color, float maxSize)
     {
         var go = new GameObject("Text");
@@ -546,9 +547,9 @@ public static class SchoolFurnisher
         go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         var tmp = go.AddComponent<TextMeshPro>();
         tmp.font = _font;
+        tmp.fontSharedMaterial = Lettering(_font);
         tmp.text = text;
         tmp.color = color;
-        tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.enableAutoSizing = true;
@@ -560,6 +561,24 @@ public static class SchoolFurnisher
         renderer.sortingOrder = 2;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         GameObjectUtility.SetStaticEditorFlags(go, _static);
+    }
+
+    /// <summary>The school's lettering: the font's atlas without the thickening and black outline its
+    /// own material has for the white hint text - plain dark (or chalk) letters on the boards and signs.</summary>
+    public static Material Lettering(TMP_FontAsset font)
+    {
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(LetteringPath);
+        if (mat == null)
+        {
+            mat = new Material(font.material) { name = "School_Lettering" };
+            AssetDatabase.CreateAsset(mat, LetteringPath);
+        }
+        mat.SetTexture("_MainTex", font.material.GetTexture("_MainTex"));
+        mat.SetFloat("_FaceDilate", 0f);
+        mat.SetFloat("_OutlineWidth", 0f);
+        mat.SetFloat("_OutlineSoftness", 0f);
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 }
 #endif

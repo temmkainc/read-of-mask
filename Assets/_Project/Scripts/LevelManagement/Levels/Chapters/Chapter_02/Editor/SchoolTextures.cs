@@ -1,12 +1,13 @@
-// Procedural textures for the Level 09 school, in the game's grays: the poured terrazzo of a
-// post-Soviet school's corridors and canteen (and the older checkered tiles), painted classroom
-// floorboards, the gym's narrow strips and small ceramic toilet tiles; the glossy oil paint of the
-// lower walls and their dark trim, whitewashed plaster for the upper walls and ceilings; and for the
-// furniture, speckled laminate, worn dark metal, painted wood, white-painted window frames and
-// radiators, blackboards, wool, porcelain, plant leaves and mirror.
+// Procedural textures for the Level 09 school, near the white of the game's other places, with darks
+// only where the game draws its ink lines (blackboards, window frames, the thin wall rail): the poured
+// terrazzo of a post-Soviet school's corridors and canteen (and the older checkered tiles), painted
+// classroom floorboards, the gym's narrow strips and small ceramic toilet tiles; the glossy oil paint
+// of the lower walls and their trim, whitewashed plaster for the upper walls and ceilings; and for the
+// furniture, speckled laminate, worn metal, painted wood, white-painted window frames and radiators,
+// blackboards, wool, porcelain, plant leaves and mirror.
 // Generated once (SchoolBuilder calls this) and kept as PNGs, so they can be painted over or
-// replaced like any other texture; delete one and the next build draws it again. Kept light, near
-// the whites of the game's other places.
+// replaced like any other texture; delete one and the next build draws it again, or redraw them all
+// (Tools/Read of Mask/School Props/Redraw School Textures).
 
 #if UNITY_EDITOR
 using System.IO;
@@ -46,34 +47,57 @@ public static class SchoolTextures
         return mat;
     }
 
-    private static Texture2D Texture(string name)
+    private static readonly string[] Names =
+    {
+        "Tiles", "Boards", "Gym", "WallPaint", "Trim", "Plaster", "Laminate", "Metal", "Terrazzo", "WoodPaint", "WindowPaint",
+        "Chalkboard", "Porcelain", "Fabric", "FabricLight", "Leather", "Leaf", "Foliage", "Mirror", "SmallTiles",
+    };
+
+    [MenuItem("Tools/Read of Mask/School Props/Redraw School Textures")]
+    public static void RedrawAllMenu()
+    {
+        if (!EditorUtility.DisplayDialog("Redraw school textures",
+                $"Redraw every texture in {Folder}/Textures from the code? Anything you painted there will be replaced.", "Redraw", "Cancel"))
+            return;
+        RedrawAll();
+    }
+
+    /// <summary>Draws every school texture that's there again, in place (same files, same materials).</summary>
+    public static void RedrawAll()
+    {
+        foreach (var name in Names)
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>($"{Folder}/Textures/{AssetName(name)}.png") != null)
+                Texture(name, redraw: true);
+    }
+
+    private static Texture2D Texture(string name, bool redraw = false)
     {
         string path = $"{Folder}/Textures/{AssetName(name)}.png";
         var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        if (existing != null)
+        if (existing != null && !redraw)
             return existing;
 
         var pixels = name switch
         {
             "Tiles" => TerrazzoTiles(),
-            "Boards" => SimpleBoards(planks: 6, baseShade: 0.76f, seam: 0.52f, variation: 0.06f, seed: 3),
-            "Gym" => SimpleBoards(planks: 10, baseShade: 0.86f, seam: 0.66f, variation: 0.04f, seed: 9),
-            "WallPaint" => OilPaint(baseShade: 0.94f, streaks: 0.035f, wear: 0.03f, chips: 0f, seed: 31),
-            "Trim" => OilPaint(baseShade: 0.5f, streaks: 0.05f, wear: 0.06f, chips: 0.012f, seed: 41),
-            "Plaster" => Plaster(baseShade: 0.98f, mottle: 0.026f, seed: 51),
-            "Laminate" => Laminate(baseShade: 0.93f, seed: 61),
-            "Metal" => OilPaint(baseShade: 0.6f, streaks: 0.025f, wear: 0.05f, chips: 0.008f, seed: 71),
+            "Boards" => SimpleBoards(planks: 6, baseShade: 0.92f, seam: 0.72f, variation: 0.06f, seed: 3),
+            "Gym" => SimpleBoards(planks: 10, baseShade: 0.95f, seam: 0.8f, variation: 0.04f, seed: 9),
+            "WallPaint" => OilPaint(baseShade: 0.98f, streaks: 0.035f, wear: 0.03f, chips: 0f, seed: 31),
+            "Trim" => OilPaint(baseShade: 0.72f, streaks: 0.05f, wear: 0.06f, chips: 0.012f, seed: 41),
+            "Plaster" => Plaster(baseShade: 1f, mottle: 0.026f, seed: 51),
+            "Laminate" => Laminate(baseShade: 0.98f, seed: 61),
+            "Metal" => OilPaint(baseShade: 0.84f, streaks: 0.025f, wear: 0.05f, chips: 0.008f, seed: 71),
             "Terrazzo" => Terrazzo(),
-            "WoodPaint" => OilPaint(baseShade: 0.7f, streaks: 0.05f, wear: 0.06f, chips: 0.01f, seed: 81),
-            "WindowPaint" => OilPaint(baseShade: 0.95f, streaks: 0.03f, wear: 0.04f, chips: 0.006f, seed: 91),
+            "WoodPaint" => OilPaint(baseShade: 0.9f, streaks: 0.05f, wear: 0.06f, chips: 0.01f, seed: 81),
+            "WindowPaint" => OilPaint(baseShade: 0.99f, streaks: 0.03f, wear: 0.04f, chips: 0.006f, seed: 91),
             "Chalkboard" => Chalkboard(),
-            "Porcelain" => Plaster(baseShade: 0.97f, mottle: 0.012f, seed: 101),
-            "Fabric" => Fabric(baseShade: 0.5f, seed: 111),
-            "FabricLight" => Fabric(baseShade: 0.84f, seed: 121),
-            "Leather" => Fabric(baseShade: 0.4f, seed: 131),
-            "Leaf" => Plaster(baseShade: 0.45f, mottle: 0.08f, seed: 141),
-            "Foliage" => Plaster(baseShade: 0.72f, mottle: 0.07f, seed: 181),
-            "Mirror" => Plaster(baseShade: 0.76f, mottle: 0.015f, seed: 151),
+            "Porcelain" => Plaster(baseShade: 0.99f, mottle: 0.012f, seed: 101),
+            "Fabric" => Fabric(baseShade: 0.78f, seed: 111),
+            "FabricLight" => Fabric(baseShade: 0.94f, seed: 121),
+            "Leather" => Fabric(baseShade: 0.7f, seed: 131),
+            "Leaf" => Plaster(baseShade: 0.72f, mottle: 0.08f, seed: 141),
+            "Foliage" => Plaster(baseShade: 0.86f, mottle: 0.07f, seed: 181),
+            "Mirror" => Plaster(baseShade: 0.86f, mottle: 0.015f, seed: 151),
             _ => SmallTiles(),
         };
 
@@ -128,19 +152,19 @@ public static class SchoolTextures
         for (int y = 0; y < Size; y++)
         for (int x = 0; x < Size; x++)
         {
-            float v = 0.84f;
-            v += (Noise(x, y, 256, 161) - 0.5f) * 0.06f;                    // poured unevenly
+            float v = 0.95f;
+            v += (Noise(x, y, 256, 161) - 0.5f) * 0.04f;                    // poured unevenly
             v += (Noise(x, y, 48, 162) - 0.5f) * 0.04f;                     // worn paths, polish
             // chips: a few big ones, many small ones, dark and light
             if (Hash(x / 6, y / 6, 163) > 0.86f)
-                v += (Hash(x / 6, y / 6, 164) - 0.5f) * 0.36f;
+                v += (Hash(x / 6, y / 6, 164) - 0.5f) * 0.16f;
             else if (Hash(x / 2, y / 2, 165) > 0.7f)
-                v += (Hash(x / 2, y / 2, 166) - 0.5f) * 0.28f;
+                v += (Hash(x / 2, y / 2, 166) - 0.5f) * 0.12f;
             v += (Hash(x, y, 167) - 0.5f) * 0.04f;
 
             int lx = x % panel, ly = y % panel;
             if (Mathf.Min(lx, panel - 1 - lx) < strip / 2 || Mathf.Min(ly, panel - 1 - ly) < strip / 2)
-                v = 0.36f + (Hash(x, y, 168) - 0.5f) * 0.05f;
+                v = 0.62f + (Hash(x, y, 168) - 0.5f) * 0.05f;
             px[y * Size + x] = Gray(v);
         }
         return px;
@@ -260,10 +284,10 @@ public static class SchoolTextures
         for (int x = 0; x < Size; x++)
         {
             int tx = x / tile, ty = y / tile, lx = x % tile, ly = y % tile;
-            float v = 0.95f + (Hash(tx, ty, 21) - 0.5f) * 0.04f + (Noise(x, y, 128, 22) - 0.5f) * 0.04f;
+            float v = 0.98f + (Hash(tx, ty, 21) - 0.5f) * 0.03f + (Noise(x, y, 128, 22) - 0.5f) * 0.04f;
             int edge = Mathf.Min(Mathf.Min(lx, tile - 1 - lx), Mathf.Min(ly, tile - 1 - ly));
             if (edge < grout)
-                v = 0.74f + (Hash(x, y, 23) - 0.5f) * 0.05f;
+                v = 0.82f + (Hash(x, y, 23) - 0.5f) * 0.05f;
             px[y * Size + x] = Gray(v);
         }
         return px;

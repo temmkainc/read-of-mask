@@ -75,9 +75,9 @@ public static class SchoolBuilder
     private const string CabinDoorPrefab = "Assets/_Project/Prefabs/ToiletCabinDoor.prefab";
     private const string DoorSprite = "Assets/_Project/Sprites/Props/Door_Aparment_2.png";
 
-    // signs: a doodled plate with handwritten text above each door, pictograms on the toilet doors
+    // signs: a doodled plate with lettering above each door, pictograms on the toilet doors
     private const string SignFolder = "Assets/_Project/Sprites/School/";
-    private const string SignFont = "Assets/TextMesh Pro/Resources/Fonts & Materials/Inkfree SDF.asset";
+    private const string SignFont = "Assets/TextMesh Pro/Resources/Fonts & Materials/NormalFont_SDF 1.asset";   // the game's own lettering, as on its hints
     private const float SignWidth = 1.5f, SignHeight = 0.58f, SignY = Floor + 2.75f;
 
     private static Material _exterior, _interior, _roof, _frame, _glass, _counter, _paint, _trim, _metal;
@@ -821,7 +821,7 @@ public static class SchoolBuilder
         sr.sortingOrder = 1;
     }
 
-    // A doodled plate with the handwritten room name on it.
+    // A doodled plate with the room name lettered on it.
     private static void PlaceSign(Transform parent, string text, Vector3 position, Quaternion facing)
     {
         var sign = new GameObject("Sign").transform;
@@ -844,9 +844,9 @@ public static class SchoolBuilder
         label.transform.localPosition = new Vector3(0f, 0f, -0.01f);   // just in front of the plate, towards the reader
         var tmp = label.AddComponent<TMPro.TextMeshPro>();
         tmp.font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(SignFont);
+        tmp.fontSharedMaterial = SchoolFurnisher.Lettering(tmp.font);
         tmp.text = text;
         tmp.color = Color.black;
-        tmp.fontStyle = TMPro.FontStyles.Bold;
         tmp.alignment = TMPro.TextAlignmentOptions.Center;
         tmp.enableWordWrapping = false;
         tmp.enableAutoSizing = true;

@@ -1199,7 +1199,7 @@ public static class SchoolProps
             if (gray.HasProperty("_BaseColor"))
             {
                 var c = gray.GetColor("_BaseColor");
-                float l = c.grayscale + (1f - c.grayscale) * 0.3f;
+                float l = c.grayscale + (1f - c.grayscale) * 0.55f;
                 gray.SetColor("_BaseColor", new Color(l, l, l, c.a));
             }
             if (gray.HasProperty("_BaseMap") && gray.GetTexture("_BaseMap") is Texture2D texture)
@@ -1228,7 +1228,7 @@ public static class SchoolProps
         for (int i = 0; i < pixels.Length; i++)
         {
             float luminance = pixels[i].r * 0.3f + pixels[i].g * 0.59f + pixels[i].b * 0.11f;
-            byte l = (byte)Mathf.Clamp(luminance + (255f - luminance) * 0.3f, 0f, 255f);
+            byte l = (byte)Mathf.Clamp(luminance + (255f - luminance) * 0.55f, 0f, 255f);
             pixels[i] = new Color32(l, l, l, pixels[i].a);
         }
         copy.SetPixels32(pixels);
