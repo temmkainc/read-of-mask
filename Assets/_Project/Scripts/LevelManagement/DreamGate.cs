@@ -16,7 +16,7 @@ using Zenject;
 /// DreamGateEnteredCondition on the level that should end here.
 /// </summary>
 [RequireComponent(typeof(BoxCollider))]
-public class DreamGate : MonoBehaviour
+public class DreamGate : MonoBehaviour, ILevelPassage
 {
     /// <summary>The player stepped in. The screen is about to go white, so the next level can switch on now.</summary>
     public event Action OnEntered;

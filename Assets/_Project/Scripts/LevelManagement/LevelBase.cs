@@ -37,6 +37,11 @@ public class LevelBase : MonoBehaviour
         "this level from a save) - e.g. scenery outside the levels that only earlier levels shared.")]
     [SerializeField] private GameObject[] _objectsToDestroyOnEnter;
 
+    [Tooltip("Objects switched OFF (not destroyed) as soon as this level becomes current - once the door the player " +
+        "came through has shut behind them. For a place they may come back to: a PassageDoor's Show When Reopened " +
+        "switches it back on.")]
+    [SerializeField] private GameObject[] _objectsToHideOnEnter;
+
     [Header("Player Spawn")]
     [Tooltip("Where the player is placed when the game LOADS into this level - a fresh start or resuming a save. Not used for normal level-to-level progression in the same session.")]
     [SerializeField] private Transform _spawnPoint;
@@ -53,6 +58,7 @@ public class LevelBase : MonoBehaviour
     public bool DestroyPreviousLevelOnEnter => _destroyPreviousLevelOnEnter;
     public bool DestroyAllPreviousLevelsOnEnter => _destroyAllPreviousLevelsOnEnter;
     public IReadOnlyList<GameObject> ObjectsToDestroyOnEnter => _objectsToDestroyOnEnter ?? Array.Empty<GameObject>();
+    public IReadOnlyList<GameObject> ObjectsToHideOnEnter => _objectsToHideOnEnter ?? Array.Empty<GameObject>();
 
     /// <summary>True from Begin() until this level completes - i.e. while it's the level being played.</summary>
     public bool IsRunning { get; private set; }

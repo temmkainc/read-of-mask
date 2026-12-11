@@ -2,7 +2,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
-/// The school, reached through the dream gate in the Level08 yard.
+/// The school, reached through its double door from the Level08 yard.
 /// </summary>
 public class Level09 : LevelBase
 {
@@ -13,8 +13,8 @@ public class Level09 : LevelBase
         base.Begin();
         Debug.Log("Level 09 started!");
 
-        // the generated school is thousands of small pieces - batch the fixed ones once, while the
-        // gate's white-out (or the load) hides the moment it takes
+        // the generated school is thousands of small pieces - batch the fixed ones once, as the
+        // door opens (or during the load)
         if (!_batched)
         {
             _batched = true;

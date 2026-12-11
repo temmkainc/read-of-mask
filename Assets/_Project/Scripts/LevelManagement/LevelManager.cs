@@ -159,6 +159,9 @@ public class LevelManager : IInitializable, IDisposable
 
         foreach (var obj in level.ObjectsToDestroyOnEnter)
             DestroyOutOfSight(obj);
+
+        foreach (var obj in level.ObjectsToHideOnEnter)
+            OutOfSight(obj, o => o.SetActive(false));
     }
 
     private void DestroyLevel(int index)
@@ -167,27 +170,40 @@ public class LevelManager : IInitializable, IDisposable
             DestroyOutOfSight(_levels[index].gameObject);
     }
 
-    private static void DestroyOutOfSight(GameObject obj)
+    private static void DestroyOutOfSight(GameObject obj) => OutOfSight(obj, UnityEngine.Object.Destroy);
+
+    // Removes (destroys or hides) what the player has left behind.
+    private static void OutOfSight(GameObject obj, Action<GameObject> remove)
     {
         if (obj == null)
             return;
 
-        // The dream gate that ended the level is still drawing the player through (the next
-        // level begins as they step in) - destroy it once they're out, not in front of them.
-        var gate = Array.Find(UnityEngine.Object.FindObjectsByType<DreamGate>(), g => g.IsTransitioning);
-        if (gate == null)
+        // The gate or door that ended the level is still letting the player through (the next
+        // level begins as it opens) - remove it once they're through and it's shut behind them,
+        // not in front of them.
+        ILevelPassage passage = null;
+        foreach (var candidate in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
         {
-            UnityEngine.Object.Destroy(obj);
+            if (candidate is ILevelPassage p && p.IsTransitioning)
+            {
+                passage = p;
+                break;
+            }
+        }
+
+        if (passage == null)
+        {
+            remove(obj);
             return;
         }
 
-        void On_GatePassed()
+        void On_Passed()
         {
-            gate.OnPassed -= On_GatePassed;
+            passage.OnPassed -= On_Passed;
             if (obj != null)
-                UnityEngine.Object.Destroy(obj);
+                remove(obj);
         }
-        gate.OnPassed += On_GatePassed;
+        passage.OnPassed += On_Passed;
     }
 
     private void TurnOffLevelsAfter(int index)

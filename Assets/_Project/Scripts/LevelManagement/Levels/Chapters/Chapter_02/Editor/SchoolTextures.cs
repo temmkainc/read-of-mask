@@ -80,23 +80,24 @@ public static class SchoolTextures
         var pixels = name switch
         {
             "Tiles" => TerrazzoTiles(),
-            "Boards" => SimpleBoards(planks: 6, baseShade: 0.92f, seam: 0.72f, variation: 0.06f, seed: 3),
-            "Gym" => SimpleBoards(planks: 10, baseShade: 0.95f, seam: 0.8f, variation: 0.04f, seed: 9),
-            "WallPaint" => OilPaint(baseShade: 0.98f, streaks: 0.035f, wear: 0.03f, chips: 0f, seed: 31),
-            "Trim" => OilPaint(baseShade: 0.72f, streaks: 0.05f, wear: 0.06f, chips: 0.012f, seed: 41),
-            "Plaster" => Plaster(baseShade: 1f, mottle: 0.026f, seed: 51),
-            "Laminate" => Laminate(baseShade: 0.98f, seed: 61),
-            "Metal" => OilPaint(baseShade: 0.84f, streaks: 0.025f, wear: 0.05f, chips: 0.008f, seed: 71),
+            // clean whites like the Chapter 02 yard: faint texture, light seams, only the blackboards dark
+            "Boards" => SimpleBoards(planks: 6, baseShade: 0.97f, seam: 0.84f, variation: 0.025f, seed: 3),
+            "Gym" => SimpleBoards(planks: 10, baseShade: 0.98f, seam: 0.88f, variation: 0.015f, seed: 9),
+            "WallPaint" => OilPaint(baseShade: 1f, streaks: 0.012f, wear: 0.008f, chips: 0f, seed: 31),
+            "Trim" => OilPaint(baseShade: 0.86f, streaks: 0.02f, wear: 0.02f, chips: 0.006f, seed: 41),
+            "Plaster" => Plaster(baseShade: 1f, mottle: 0.008f, seed: 51),
+            "Laminate" => Laminate(baseShade: 1f, seed: 61),
+            "Metal" => OilPaint(baseShade: 0.92f, streaks: 0.012f, wear: 0.02f, chips: 0.004f, seed: 71),
             "Terrazzo" => Terrazzo(),
-            "WoodPaint" => OilPaint(baseShade: 0.9f, streaks: 0.05f, wear: 0.06f, chips: 0.01f, seed: 81),
-            "WindowPaint" => OilPaint(baseShade: 0.99f, streaks: 0.03f, wear: 0.04f, chips: 0.006f, seed: 91),
+            "WoodPaint" => OilPaint(baseShade: 0.97f, streaks: 0.02f, wear: 0.02f, chips: 0.005f, seed: 81),
+            "WindowPaint" => OilPaint(baseShade: 1f, streaks: 0.012f, wear: 0.012f, chips: 0.003f, seed: 91),
             "Chalkboard" => Chalkboard(),
-            "Porcelain" => Plaster(baseShade: 0.99f, mottle: 0.012f, seed: 101),
-            "Fabric" => Fabric(baseShade: 0.78f, seed: 111),
-            "FabricLight" => Fabric(baseShade: 0.94f, seed: 121),
-            "Leather" => Fabric(baseShade: 0.7f, seed: 131),
-            "Leaf" => Plaster(baseShade: 0.72f, mottle: 0.08f, seed: 141),
-            "Foliage" => Plaster(baseShade: 0.86f, mottle: 0.07f, seed: 181),
+            "Porcelain" => Plaster(baseShade: 1f, mottle: 0.006f, seed: 101),
+            "Fabric" => Fabric(baseShade: 0.88f, seed: 111),
+            "FabricLight" => Fabric(baseShade: 0.98f, seed: 121),
+            "Leather" => Fabric(baseShade: 0.84f, seed: 131),
+            "Leaf" => Plaster(baseShade: 0.82f, mottle: 0.05f, seed: 141),
+            "Foliage" => Plaster(baseShade: 0.92f, mottle: 0.04f, seed: 181),
             "Mirror" => Plaster(baseShade: 0.86f, mottle: 0.015f, seed: 151),
             _ => SmallTiles(),
         };
@@ -126,18 +127,18 @@ public static class SchoolTextures
         for (int x = 0; x < Size; x++)
         {
             int tx = x / tile, ty = y / tile, lx = x % tile, ly = y % tile;
-            float v = ((tx + ty) & 1) == 0 ? 0.9f : 0.72f;
-            v += (Hash(tx, ty, 1) - 0.5f) * 0.05f;
-            v += (Noise(x, y, 96, 2) - 0.5f) * 0.07f;                       // wear
-            if (Hash(x / 3, y / 3, 7) > 0.9f)                                 // terrazzo chips
-                v += (Hash(x / 3, y / 3, 8) - 0.5f) * 0.32f;
-            v += (Hash(x, y, 5) - 0.5f) * 0.03f;
+            float v = ((tx + ty) & 1) == 0 ? 0.98f : 0.9f;
+            v += (Hash(tx, ty, 1) - 0.5f) * 0.02f;
+            v += (Noise(x, y, 96, 2) - 0.5f) * 0.025f;                      // wear
+            if (Hash(x / 3, y / 3, 7) > 0.93f)                                // terrazzo chips
+                v += (Hash(x / 3, y / 3, 8) - 0.5f) * 0.12f;
+            v += (Hash(x, y, 5) - 0.5f) * 0.015f;
 
             int edge = Mathf.Min(Mathf.Min(lx, tile - 1 - lx), Mathf.Min(ly, tile - 1 - ly));
             if (edge < grout)
-                v = 0.33f + (Hash(x, y, 11) - 0.5f) * 0.06f;
+                v = 0.72f + (Hash(x, y, 11) - 0.5f) * 0.03f;
             else if (edge < grout + 3)
-                v *= 0.93f;                                                   // worn tile edge
+                v *= 0.97f;                                                   // worn tile edge
             px[y * Size + x] = Gray(v);
         }
         return px;
@@ -152,19 +153,19 @@ public static class SchoolTextures
         for (int y = 0; y < Size; y++)
         for (int x = 0; x < Size; x++)
         {
-            float v = 0.95f;
-            v += (Noise(x, y, 256, 161) - 0.5f) * 0.04f;                    // poured unevenly
-            v += (Noise(x, y, 48, 162) - 0.5f) * 0.04f;                     // worn paths, polish
+            float v = 0.98f;
+            v += (Noise(x, y, 256, 161) - 0.5f) * 0.015f;                   // poured unevenly
+            v += (Noise(x, y, 48, 162) - 0.5f) * 0.015f;                    // worn paths, polish
             // chips: a few big ones, many small ones, dark and light
-            if (Hash(x / 6, y / 6, 163) > 0.86f)
-                v += (Hash(x / 6, y / 6, 164) - 0.5f) * 0.16f;
-            else if (Hash(x / 2, y / 2, 165) > 0.7f)
-                v += (Hash(x / 2, y / 2, 166) - 0.5f) * 0.12f;
-            v += (Hash(x, y, 167) - 0.5f) * 0.04f;
+            if (Hash(x / 6, y / 6, 163) > 0.9f)
+                v += (Hash(x / 6, y / 6, 164) - 0.5f) * 0.07f;
+            else if (Hash(x / 2, y / 2, 165) > 0.78f)
+                v += (Hash(x / 2, y / 2, 166) - 0.5f) * 0.05f;
+            v += (Hash(x, y, 167) - 0.5f) * 0.015f;
 
             int lx = x % panel, ly = y % panel;
             if (Mathf.Min(lx, panel - 1 - lx) < strip / 2 || Mathf.Min(ly, panel - 1 - ly) < strip / 2)
-                v = 0.62f + (Hash(x, y, 168) - 0.5f) * 0.05f;
+                v = 0.8f + (Hash(x, y, 168) - 0.5f) * 0.03f;
             px[y * Size + x] = Gray(v);
         }
         return px;
@@ -194,9 +195,9 @@ public static class SchoolTextures
         for (int x = 0; x < Size; x++)
         {
             float v = baseShade;
-            v += (Noise(x, y, 128, seed) - 0.5f) * 0.06f;
-            v += (((x / 3 + y / 3) & 1) == 0 ? 0.015f : -0.015f);           // the weave
-            v += (Hash(x, y, seed + 1) - 0.5f) * 0.04f;
+            v += (Noise(x, y, 128, seed) - 0.5f) * 0.03f;
+            v += (((x / 3 + y / 3) & 1) == 0 ? 0.01f : -0.01f);             // the weave
+            v += (Hash(x, y, seed + 1) - 0.5f) * 0.02f;
             px[y * Size + x] = Gray(v);
         }
         return px;
@@ -234,7 +235,7 @@ public static class SchoolTextures
             v += (Noise(x / 8, y, 24, seed) - 0.5f) * streaks;
             v += (Noise(x / 3, y, 8, seed + 1) - 0.5f) * streaks * 0.5f;
             v += (Noise(x, y, 160, seed + 2) - 0.5f) * wear;                  // grime, uneven coats
-            v += (Hash(x, y, seed + 3) - 0.5f) * 0.015f;                      // fine grain
+            v += (Hash(x, y, seed + 3) - 0.5f) * 0.008f;                      // fine grain
             if (chips > 0f && Noise(x, y, 6, seed + 4) > 1f - chips * 20f && Hash(x / 5, y / 5, seed + 5) > 0.6f)
                 v += 0.16f;                                                    // chipped paint shows the lighter coat under it
             px[y * Size + x] = Gray(v);
@@ -254,7 +255,7 @@ public static class SchoolTextures
             v += (Noise(x, y, 64, seed + 1) - 0.5f) * mottle * 0.6f;
             v += (Noise(x, y, 16, seed + 2) - 0.5f) * mottle * 0.3f;
             v += (Noise((x + y) / 6, (x - y + Size) / 2, 32, seed + 3) - 0.5f) * mottle * 0.4f;   // diagonal trowel sweeps
-            v += (Hash(x, y, seed + 4) - 0.5f) * 0.02f;
+            v += (Hash(x, y, seed + 4) - 0.5f) * 0.008f;
             px[y * Size + x] = Gray(v);
         }
         return px;
@@ -267,9 +268,9 @@ public static class SchoolTextures
         for (int y = 0; y < Size; y++)
         for (int x = 0; x < Size; x++)
         {
-            float v = baseShade + (Noise(x, y, 128, seed) - 0.5f) * 0.04f + (Hash(x, y, seed + 1) - 0.5f) * 0.03f;
-            if (Hash(x / 2, y / 2, seed + 2) > 0.93f)
-                v -= 0.12f + Hash(x / 2, y / 2, seed + 3) * 0.12f;
+            float v = baseShade + (Noise(x, y, 128, seed) - 0.5f) * 0.015f + (Hash(x, y, seed + 1) - 0.5f) * 0.015f;
+            if (Hash(x / 2, y / 2, seed + 2) > 0.96f)
+                v -= 0.05f + Hash(x / 2, y / 2, seed + 3) * 0.05f;
             px[y * Size + x] = Gray(v);
         }
         return px;
@@ -284,10 +285,10 @@ public static class SchoolTextures
         for (int x = 0; x < Size; x++)
         {
             int tx = x / tile, ty = y / tile, lx = x % tile, ly = y % tile;
-            float v = 0.98f + (Hash(tx, ty, 21) - 0.5f) * 0.03f + (Noise(x, y, 128, 22) - 0.5f) * 0.04f;
+            float v = 0.99f + (Hash(tx, ty, 21) - 0.5f) * 0.015f + (Noise(x, y, 128, 22) - 0.5f) * 0.015f;
             int edge = Mathf.Min(Mathf.Min(lx, tile - 1 - lx), Mathf.Min(ly, tile - 1 - ly));
             if (edge < grout)
-                v = 0.82f + (Hash(x, y, 23) - 0.5f) * 0.05f;
+                v = 0.88f + (Hash(x, y, 23) - 0.5f) * 0.03f;
             px[y * Size + x] = Gray(v);
         }
         return px;
