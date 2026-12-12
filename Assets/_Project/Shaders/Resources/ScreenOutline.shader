@@ -1,11 +1,10 @@
 // The highlight outline, drawn by ScreenOutlines (C#).
-// 0 Mask:  each outlined object's pixels -> (colour code * 128 + width * 2, depth, -, 1). Pixels hidden just
-//          behind something close in front (the wall a door leaf is set into) are left out, so the line
-//          follows the edge that's seen there; pixels hidden behind something further off (a person in
-//          front) stay in, so that never gets outlined.
-// 1 Rows:  for every pixel, the nearest mask pixel along its row -> (|dx|, colour and width, depth, found)
-// 2 Line:  down its column from that, the true distance; within the width it's the line, blended over
-//          the picture - unless something well in front of the object covers that spot.
+// 0 MaskDepth: the outlined objects' nearest surface, into the mask's own depth buffer
+// 1 Mask:  each outlined object's whole shape, with the depth of its nearest surface
+//          -> (colour code * 128 + width * 2, depth, -, 1). Nothing in front cuts into it.
+// 2 Rows:  for every pixel, the nearest mask pixel along its row -> (|dx|, colour and width, depth, found)
+// 3 Line:  down its column from that, the true distance; within the width it's the line, blended over
+//          the picture - unless something well in front of the object (a person) covers that spot.
 Shader "Hidden/ReadOfMask/ScreenOutline"
 {
     Properties
@@ -14,7 +13,8 @@ Shader "Hidden/ReadOfMask/ScreenOutline"
     }
 
     HLSLINCLUDE
-    // how far in front of an object something can be and still count as what it's set into
+    // something this far in front of an object hides its line (a person in front of a door); anything
+    // nearer (the frame round it, the wall it's in) doesn't
     #define SET_INTO 0.4
     ENDHLSL
 
@@ -25,8 +25,9 @@ Shader "Hidden/ReadOfMask/ScreenOutline"
 
         Pass
         {
-            Name "Mask"
+            Name "MaskDepth"
             Blend Off
+            ZWrite On ZTest LEqual ColorMask 0
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -62,12 +63,55 @@ Shader "Hidden/ReadOfMask/ScreenOutline"
 
             float4 Frag(Varyings input) : SV_Target
             {
-                float sceneDepth = LinearEyeDepth(LOAD_TEXTURE2D_X(_OutlineSceneDepth, uint2(input.positionCS.xy)).r, _ZBufferParams);
+                // only the outlined objects' nearest surface, so their own parts never hide each other below
+                clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a - 0.5);
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Mask"
+            Blend Off
+            ZWrite Off ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            TEXTURE2D_X_FLOAT(_OutlineSceneDepth);
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            float _OutlineCode;
+            float _OutlineWidthPx;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings output;
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.uv = input.uv;
+                return output;
+            }
+
+            float4 Frag(Varyings input) : SV_Target
+            {
                 float ownDepth = LinearEyeDepth(input.positionCS.z, _ZBufferParams);
-                float inFront = ownDepth - sceneDepth;      // how far something stands in front of it here
-                if (inFront > 0.01 + ownDepth * 0.004 && inFront < SET_INTO)
-                    discard;    // inside what it's set into: not part of the shape
-                // a sprite's see-through parts aren't part of it either
+                // a sprite's see-through parts aren't part of it
                 clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a - 0.5);
                 return float4(_OutlineCode * 128.0 + round(_OutlineWidthPx * 2.0), ownDepth, 0, 1);
             }

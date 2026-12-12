@@ -7,11 +7,10 @@ using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Draws every switched-on Outline (the highlight on what the player looks at) as a line round the
-/// object, in the Outline's colour and width. What the object is set into trims it - the wall round
-/// a door leaf, the frame of a cabinet - so the line follows the edge that's seen there: a closed
-/// double door is outlined in the shape of its doorway, as one door, whatever size its leaves are.
-/// Anything standing further in front (a person, a pillar) just hides the line where it covers it,
-/// as it would any object, and never gets outlined itself.
+/// object's whole shape, in the Outline's colour and width, over everything - as QuickOutline did -
+/// except where something well in front of the object (a person, a pillar) covers the line: there
+/// it goes behind. Nothing cuts into the shape itself, so the line is always the object's outline.
+/// (A door's leaves should fit its doorway, then: the line goes round the leaves.)
 ///
 /// Works by itself for the main camera (no renderer feature to set up): the object's visible pixels
 /// go into a mask, which is widened by the outline's width into a line round it.
@@ -134,8 +133,15 @@ public static class ScreenOutlines
             desc.name = "_OutlineRows";
             desc.clearBuffer = false;
             TextureHandle rows = renderGraph.CreateTexture(desc);
+            TextureHandle maskDepth = renderGraph.CreateTexture(new TextureDesc(target.width, target.height)
+            {
+                depthBufferBits = DepthBits.Depth32,
+                msaaSamples = MSAASamples.None,
+                clearBuffer = true,
+                name = "_OutlineMaskDepth",
+            });
 
-            // 1. the outlined objects' pixels, less those inside what they're set into: (colour and width, depth, -, 1)
+            // 1. the outlined objects' whole shapes, with their nearest surface's depth: (colour and width, depth, -, 1)
             using (var builder = renderGraph.AddRasterRenderPass<MaskData>("Screen Outline Mask", out var data))
             {
                 data.Draws = _draws;
@@ -143,28 +149,31 @@ public static class ScreenOutlines
                 data.Depth = resources.cameraDepthTexture;
                 builder.UseTexture(resources.cameraDepthTexture, AccessFlags.Read);
                 builder.SetRenderAttachment(mask, 0, AccessFlags.Write);
+                builder.SetRenderAttachmentDepth(maskDepth, AccessFlags.Write);
                 builder.AllowGlobalStateModification(true);
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (MaskData d, RasterGraphContext context) =>
                 {
                     context.cmd.SetGlobalTexture(SceneDepthId, d.Depth);
-                    foreach (var draw in d.Draws)
-                    {
-                        if (draw.Renderer == null)
-                            continue;
-                        context.cmd.SetGlobalFloat(CodeId, draw.Code);
-                        context.cmd.SetGlobalFloat(WidthId, draw.Width);
-                        for (int s = 0; s < draw.Submeshes; s++)
-                            context.cmd.DrawRenderer(draw.Renderer, d.Material, s, 0);
-                    }
+                    // first their nearest surface, then that surface alone into the mask
+                    for (int pass = 0; pass < 2; pass++)
+                        foreach (var draw in d.Draws)
+                        {
+                            if (draw.Renderer == null)
+                                continue;
+                            context.cmd.SetGlobalFloat(CodeId, draw.Code);
+                            context.cmd.SetGlobalFloat(WidthId, draw.Width);
+                            for (int s = 0; s < draw.Submeshes; s++)
+                                context.cmd.DrawRenderer(draw.Renderer, d.Material, s, pass);
+                        }
                 });
             }
 
             // 2. along each row: how far to the nearest of those pixels
             var size = new Vector4(target.width, target.height, 0f, 0f);
-            Spread(renderGraph, mask, rows, resources.cameraDepthTexture, 1, reach, size, "Screen Outline Rows");
+            Spread(renderGraph, mask, rows, resources.cameraDepthTexture, 2, reach, size, "Screen Outline Rows");
             // 3. down each column, giving the true distance: the line where it's within the width
-            Spread(renderGraph, rows, resources.activeColorTexture, resources.cameraDepthTexture, 2, reach, size, "Screen Outline");
+            Spread(renderGraph, rows, resources.activeColorTexture, resources.cameraDepthTexture, 3, reach, size, "Screen Outline");
         }
 
         private void Spread(RenderGraph renderGraph, TextureHandle source, TextureHandle destination, TextureHandle depth, int pass, float reach, Vector4 size, string name)
@@ -180,7 +189,7 @@ public static class ScreenOutlines
                 builder.UseTexture(source, AccessFlags.Read);
                 builder.UseTexture(depth, AccessFlags.Read);
                 builder.AllowGlobalStateModification(true);
-                builder.SetRenderAttachment(destination, 0, pass == 2 ? AccessFlags.ReadWrite : AccessFlags.Write);
+                builder.SetRenderAttachment(destination, 0, pass == 3 ? AccessFlags.ReadWrite : AccessFlags.Write);
                 builder.SetRenderFunc(static (SpreadData d, RasterGraphContext context) =>
                 {
                     context.cmd.SetGlobalTexture(SceneDepthId, d.Depth);
