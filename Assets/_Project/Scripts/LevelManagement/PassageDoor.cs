@@ -14,9 +14,15 @@ using Zenject;
 /// Show When Reopened back on (the place behind it a level hid) and stays free to use both ways
 /// until Lock().
 ///
+/// The leaves always swing away from the player who opens it, so they never come at them.
+///
+/// Without Open During it's an ordinary door (the school's double doors): the player opens and closes
+/// it by hand, as often as they like, and it never shuts by itself. Only a door that ends a level
+/// shuts behind the player.
+///
 /// Setup: each leaf hangs on a hinge pivot (a child at the hinge, Y up); the leaves are the
 /// pivots' children, with their colliders and a PassageDoorLeaf. Through points from the side
-/// the leaves swing into (where they're mounted) to the far side.
+/// the leaves are mounted on (the swing side) to the far side.
 /// </summary>
 public class PassageDoor : MonoBehaviour, ILevelPassage
 {
@@ -30,17 +36,22 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
     {
         [Tooltip("The hinge pivot the leaf turns on (rotated about its Y).")]
         public Transform Hinge;
-        [Tooltip("+1 or -1: which way about the hinge's Y the leaf turns to open toward the swing side.")]
+        [Tooltip("+1 or -1: which way about the hinge's Y the leaf turns to open toward the swing side (the side it's mounted on).")]
         public float Direction = 1f;
         [NonSerialized] public Quaternion Closed;
     }
 
     [Header("Leaves")]
     [SerializeField] private Leaf[] _leaves = Array.Empty<Leaf>();
-    [Tooltip("Degrees each leaf turns to open.")]
+    [Tooltip("Degrees each leaf turns to open toward the swing side.")]
     [SerializeField] private float _openAngle = 95f;
-    [SerializeField] private float _openDuration = 1.1f;
-    [SerializeField] private float _closeDuration = 1.3f;
+    [Tooltip("Degrees each leaf turns to open toward the far side, through the doorway (no more than 90, " +
+        "or the leaves turn into the wall beside the doorway).")]
+    [SerializeField] private float _openAngleThrough = 90f;
+    [Tooltip("Seconds to open, like a single door (DoorInteractable).")]
+    [SerializeField] private float _openDuration = 0.5f;
+    [Tooltip("Seconds to shut, like a single door.")]
+    [SerializeField] private float _closeDuration = 0.5f;
 
     [Header("Passing Through")]
     [Tooltip("Direction (in this object's space) from the swing side, where the leaves open, to the far side.")]
@@ -59,8 +70,14 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
         "(see LevelBase's Objects To Hide On Enter).")]
     [SerializeField] private GameObject[] _showWhenReopened = Array.Empty<GameObject>();
 
+    [Header("Outline")]
+    [Tooltip("The door's one outline, on this object so it goes round both leaves. Only what's seen is outlined " +
+        "(see ScreenOutlines), so the leaves' edges inside the wall leave it the doorway's shape. Lit while the player looks at either leaf.")]
+    [SerializeField] private Outline _outline;
+
     [Header("Hints and Sound")]
     [SerializeField] private string _openHint = "Open door";
+    [SerializeField] private string _closeHint = "Close door";
     [SerializeField] private string _lockedHint = "Try to open";
     [SerializeField] private bool _withSfx = true;
     [SerializeField][Range(0f, 1f)] private float _sfxVolume = 0.6f;
@@ -76,14 +93,21 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
     private bool _usedUp;           // the player went through; stays shut until unlocked again
     private bool _hasOpenDuring;
     private float _startSide = -1f;     // which side of the doorway the player opened it from (-1: the swing side)
+    private float _swing = 1f;          // +1: leaves open toward the swing side, -1: through to the far side
     private float _leafReach;           // how far a leaf reaches from its hinge
     private Collider[] _leafColliders = Array.Empty<Collider>();
 
-    public bool IsTransitioning => _passing;
+    // only a door that ends a level holds the level manager up while the player goes through
+    public bool IsTransitioning => _passing && _hasOpenDuring;
     public bool IsOpen => _wantOpen;
+    public Outline Outline => _outline;
+    /// <summary>Where the door's one hint hangs: the middle of the shut leaves, wherever they swing.</summary>
+    public Transform HintAnchor { get; private set; }
     /// <summary>Whether the player can open it right now.</summary>
     public bool CanOpen => !_locked && (_unlocked || (!_usedUp && IsLevelOpen));
-    public string HintLabel => CanOpen ? _openHint : _lockedHint;
+    /// <summary>Whether the player can shut it again by hand (an ordinary door, or one a trigger unlocked).</summary>
+    public bool CanClose => _wantOpen && !_locked && (!_hasOpenDuring || _unlocked);
+    public string HintLabel => CanClose ? _closeHint : CanOpen ? _openHint : _lockedHint;
     /// <summary>The hint text changed (open/locked).</summary>
     public event Action OnHintChanged;
 
@@ -111,6 +135,19 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
             part.allowOcclusionWhenDynamic = false;
         _leafColliders = GetComponentsInChildren<Collider>(true);
 
+        // one hint for both leaves, in the middle of the doorway (the leaves still shut)
+        var middle = Vector3.zero;
+        int count = 0;
+        foreach (var c in _leafColliders)
+            if (c.enabled && c.gameObject.activeInHierarchy)
+            {
+                middle += c.bounds.center;
+                count++;
+            }
+        HintAnchor = new GameObject("HintPoint").transform;
+        HintAnchor.SetParent(transform, false);
+        HintAnchor.position = count > 0 ? middle / count : transform.position;
+
         foreach (var condition in _reopenWhen)
             if (condition is ILevelCompleteCondition c)
                 c.OnConditionMet += On_ReopenConditionMet;
@@ -137,7 +174,11 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
     public void TryOpen(Player player)
     {
         if (_wantOpen)
+        {
+            if (CanClose)
+                Close();
             return;
+        }
 
         if (!CanOpen)
         {
@@ -167,10 +208,12 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
 
         _usedUp = false;
         _wantOpen = true;
-        _passing = true;
+        _passing = _hasOpenDuring;     // only a level's door waits for the player to go through and shuts behind them
         // the side they're on now is the side they'll leave behind (the swing side if unknown)
         float side = SideOfPlayer();
         _startSide = float.IsNaN(side) || side < 0f ? -1f : 1f;
+        // away from them: from the swing side the leaves go through to the far side, and back
+        _swing = _startSide < 0f ? -1f : 1f;
         if (_withSfx && AudioManager.Instance != null)
             AudioManager.Instance.PlaySFX(SfxClips.DoorOpen, volumeScale: _sfxVolume);
         OnHintChanged?.Invoke();
@@ -245,15 +288,15 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
     }
 
     // Once the player is well past the doorway on the other side from where they opened it, the
-    // door shuts behind them. Coming back the way the leaves swing, they wait until the player is
-    // clear of the leaves' sweep.
+    // door shuts behind them. The leaves opened away from them, onto that side, so the player has to
+    // be clear of their sweep first.
     private void WatchPlayerGoThrough()
     {
         float side = SideOfPlayer();
         if (float.IsNaN(side))
             return;
 
-        float needed = _startSide < 0f ? _closeBehindDistance : Mathf.Max(_closeBehindDistance, _leafReach + 0.6f);
+        float needed = Mathf.Max(_closeBehindDistance, _leafReach + 0.6f);
         if (side * -_startSide > needed)
             Close();
     }
@@ -273,18 +316,19 @@ public class PassageDoor : MonoBehaviour, ILevelPassage
     private void FinishPassing()
     {
         _passing = false;
-        _usedUp = true;     // shut for good, unless a trigger unlocked it
+        _usedUp = _hasOpenDuring;     // a level's door stays shut for good, unless a trigger unlocked it
         OnHintChanged?.Invoke();
         OnPassed?.Invoke();
     }
 
     private void ApplyLeaves()
     {
-        // ease in and out, like a heavy door
-        float k = _open * _open * (3f - 2f * _open);
+        // ease in and out, the way a single door swings (InOutQuad)
+        float k = _open < 0.5f ? 2f * _open * _open : 1f - (2f - 2f * _open) * (2f - 2f * _open) * 0.5f;
+        float angle = (_swing > 0f ? _openAngle : Mathf.Min(_openAngleThrough, 90f)) * _swing;
         foreach (var leaf in _leaves)
             if (leaf.Hinge != null)
-                leaf.Hinge.localRotation = leaf.Closed * Quaternion.AngleAxis(leaf.Direction * _openAngle * k, Vector3.up);
+                leaf.Hinge.localRotation = leaf.Closed * Quaternion.AngleAxis(leaf.Direction * angle * k, Vector3.up);
     }
 
     private void SetCollidersSolid(bool solid)

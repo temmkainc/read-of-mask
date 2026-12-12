@@ -193,7 +193,12 @@ public class PlayerLookTarget
                           && _playerStateManager.CurrentStateType != PlayerStateType.LookCloser;
 
         if (canHighlight)
-            _highlightManager.SetHighlight(col.GetComponentInChildren<Outline>());
+        {
+            var outline = highlightable.HighlightOutline;
+            if (outline == null)
+                outline = col.GetComponentInChildren<Outline>();
+            _highlightManager.SetHighlight(outline);
+        }
         else
             _highlightManager.ClearHighlight();
     }

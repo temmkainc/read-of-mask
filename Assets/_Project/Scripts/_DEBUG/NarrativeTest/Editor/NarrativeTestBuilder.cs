@@ -243,6 +243,10 @@ public static class NarrativeTestBuilder
     // a PassageDoor that never opens: the leaves stay as they are, shut, with their colliders
     private static void ShutForGood(Transform door)
     {
+        // the double door is a prefab instance; in this copy it's just a shut door
+        if (PrefabUtility.IsPartOfPrefabInstance(door.gameObject))
+            PrefabUtility.UnpackPrefabInstance(PrefabUtility.GetOutermostPrefabInstanceRoot(door.gameObject),
+                PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         foreach (var leaf in door.GetComponentsInChildren<PassageDoorLeaf>(true))
             Object.DestroyImmediate(leaf);
         foreach (var passage in door.GetComponentsInChildren<PassageDoor>(true))

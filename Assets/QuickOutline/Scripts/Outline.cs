@@ -14,12 +14,11 @@ using UnityEngine;
 [DisallowMultipleComponent]
 
 public class Outline : MonoBehaviour {
-  private static HashSet<Mesh> registeredMeshes = new HashSet<Mesh>();
-
-  // read-of-mask: Play mode starts without a domain reload here, so the set above would outlive the
-  // session - and skip the scene's meshes next time, which come back without their smooth normals
-  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-  static void ResetRegisteredMeshes() => registeredMeshes.Clear();
+  // read-of-mask: drawn by ScreenOutlines as an outline round the part of the object the camera
+  // actually sees - over everything, but never round what's hidden behind a wall or inside a
+  // cabinet. Colour and width as before (width: thousandths of the view height, so the same on
+  // screen near and far); the Mode is no longer used. The baked smooth normals below are kept only
+  // so the objects that carry them stay unchanged; nothing reads them at runtime any more.
 
   public enum Mode {
     OutlineAll,
@@ -32,26 +31,17 @@ public class Outline : MonoBehaviour {
 
   public Mode OutlineMode {
     get { return outlineMode; }
-    set {
-      outlineMode = value;
-      needsUpdate = true;
-    }
+    set { outlineMode = value; }
   }
 
   public Color OutlineColor {
     get { return outlineColor; }
-    set {
-      outlineColor = value;
-      needsUpdate = true;
-    }
+    set { outlineColor = value; }
   }
 
   public float OutlineWidth {
     get { return outlineWidth; }
-    set {
-      outlineWidth = value;
-      needsUpdate = true;
-    }
+    set { outlineWidth = value; }
   }
 
   [Serializable]
@@ -86,47 +76,23 @@ public class Outline : MonoBehaviour {
   private List<OutlineSmoothNormals> sharedBakes = new List<OutlineSmoothNormals>();
 
   private Renderer[] renderers;
-  private Material outlineMaskMaterial;
-  private Material outlineFillMaterial;
 
-  private bool needsUpdate;
+  /// <summary>Everything this outline goes round (its object and the ones under it).</summary>
+  public Renderer[] Renderers => renderers ??= GetComponentsInChildren<Renderer>();
 
-    void Awake()
-    {
-        renderers = GetComponentsInChildren<Renderer>();
+  void Awake() {
+    renderers = GetComponentsInChildren<Renderer>();
+  }
 
-        outlineMaskMaterial = Instantiate(Resources.Load<Material>(@"Materials/OutlineMask"));
-        outlineFillMaterial = Instantiate(Resources.Load<Material>(@"Materials/OutlineFill"));
+  void OnEnable() {
+    ScreenOutlines.Add(this);
+  }
 
-        outlineMaskMaterial.name = "OutlineMask (Instance)";
-        outlineFillMaterial.name = "OutlineFill (Instance)";
-
-        outlineFillMaterial.SetFloat("_Glossiness", 0f);
-        outlineFillMaterial.SetFloat("_Metallic", 0f);
-        outlineFillMaterial.EnableKeyword("_EMISSION");
-        outlineFillMaterial.SetColor("_EmissionColor", outlineColor);
-
-        LoadSmoothNormals();
-        needsUpdate = true;
-    }
-
-    void OnEnable() {
-    foreach (var renderer in renderers) {
-
-      // Append outline shaders
-      var materials = renderer.sharedMaterials.ToList();
-
-      materials.Add(outlineMaskMaterial);
-      materials.Add(outlineFillMaterial);
-
-      renderer.materials = materials.ToArray();
-    }
+  void OnDisable() {
+    ScreenOutlines.Remove(this);
   }
 
   void OnValidate() {
-
-    // Update material properties
-    needsUpdate = true;
 
     // Clear cache when baking is disabled or corrupted
     if (!precomputeOutline && (bakeKeys.Count != 0 || sharedBakes.Count != 0) || bakeKeys.Count != bakeValues.Count) {
@@ -145,37 +111,6 @@ public class Outline : MonoBehaviour {
       };
     }
 #endif
-  }
-
-  void Update() {
-    if (needsUpdate) {
-      needsUpdate = false;
-
-      UpdateMaterialProperties();
-    }
-  }
-
-  void OnDisable() {
-    foreach (var renderer in renderers) {
-
-      // Remove outline shaders
-      if(renderer == null) {
-        continue;
-      }
-      var materials = renderer.sharedMaterials.ToList();
-
-      materials.Remove(outlineMaskMaterial);
-      materials.Remove(outlineFillMaterial);
-
-      renderer.materials = materials.ToArray();
-    }
-  }
-
-  void OnDestroy() {
-
-    // Destroy material instances
-    Destroy(outlineMaskMaterial);
-    Destroy(outlineFillMaterial);
   }
 
 #if UNITY_EDITOR
@@ -233,139 +168,5 @@ public class Outline : MonoBehaviour {
       }
     }
     return null;
-  }
-
-  void LoadSmoothNormals() {
-
-    // Retrieve or generate smooth normals
-    foreach (var meshFilter in GetComponentsInChildren<MeshFilter>()) {
-      var mesh = meshFilter.sharedMesh;
-
-      // Skip if smooth normals have already been adopted
-      if (mesh == null || !registeredMeshes.Add(mesh)) {
-        continue;
-      }
-
-      // Store smooth normals in UV3: shared precomputed data first, then legacy inline data, then compute
-      var shared = FindSharedBake(mesh);
-      if (shared != null) {
-        mesh.SetUVs(3, shared.Normals);
-      } else {
-        var index = bakeKeys.IndexOf(mesh);
-        mesh.SetUVs(3, (index >= 0) ? bakeValues[index].data : OutlineSmoothNormals.Compute(mesh));
-      }
-
-      // Combine submeshes
-      var renderer = meshFilter.GetComponent<Renderer>();
-
-      if (renderer != null) {
-        CombineSubmeshes(meshFilter.sharedMesh, renderer.sharedMaterials);
-      }
-    }
-
-    // Clear UV3 on skinned mesh renderers
-    foreach (var skinnedMeshRenderer in GetComponentsInChildren<SkinnedMeshRenderer>()) {
-      var mesh = skinnedMeshRenderer.sharedMesh;
-
-      // Skip if UV3 has already been reset
-      if (mesh == null || !registeredMeshes.Add(mesh)) {
-        continue;
-      }
-
-      // Clear UV3 (UVs aren't skinned, so they can't carry smooth normals on an animated mesh)
-      mesh.uv4 = new Vector2[mesh.vertexCount];
-
-      // read-of-mask: tangents are skinned, so carry the smooth normals there instead. The fill
-      // shader uses tangents marked with w = 2. Skipped when a material needs real tangents.
-      if (!UsesNormalMap(skinnedMeshRenderer.sharedMaterials)) {
-        var shared = FindSharedBake(mesh);
-        var smoothNormals = shared != null ? (IList<Vector3>)shared.Normals : OutlineSmoothNormals.Compute(mesh);
-        var tangents = new Vector4[smoothNormals.Count];
-        for (int i = 0; i < tangents.Length; i++) {
-          var n = smoothNormals[i];
-          tangents[i] = new Vector4(n.x, n.y, n.z, 2f);
-        }
-        mesh.tangents = tangents;
-      }
-
-      // Combine submeshes
-      CombineSubmeshes(mesh, skinnedMeshRenderer.sharedMaterials);
-    }
-  }
-
-  static bool UsesNormalMap(Material[] materials) {
-    foreach (var material in materials) {
-      if (material != null && material.HasProperty("_BumpMap") && material.GetTexture("_BumpMap") != null) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  void CombineSubmeshes(Mesh mesh, Material[] materials) {
-
-    // read-of-mask: drop trailing submeshes no material draws (ProBuilder can leave an empty one) -
-    // otherwise the outline's materials land on that empty last submesh and draw nothing
-    if (mesh.subMeshCount > materials.Length && materials.Length > 0) {
-      mesh.subMeshCount = materials.Length;
-    }
-
-    // Skip meshes with a single submesh
-    if (mesh.subMeshCount == 1) {
-      return;
-    }
-
-    // Skip if submesh count exceeds material count
-    if (mesh.subMeshCount > materials.Length) {
-      return;
-    }
-
-    // Append combined submesh
-    mesh.subMeshCount++;
-    mesh.SetTriangles(mesh.triangles, mesh.subMeshCount - 1);
-  }
-
-  void UpdateMaterialProperties() {
-
-    // Apply properties according to mode
-    outlineFillMaterial.SetColor("_OutlineColor", outlineColor);
-
-    switch (outlineMode) {
-      case Mode.OutlineAll:
-        outlineMaskMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
-        outlineFillMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
-        outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
-        break;
-
-      case Mode.OutlineVisible:
-        outlineMaskMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
-        outlineFillMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
-        outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
-        break;
-
-      case Mode.OutlineHidden:
-        outlineMaskMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
-        outlineFillMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Greater);
-        outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
-        break;
-
-      case Mode.OutlineAndSilhouette:
-        outlineMaskMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
-        outlineFillMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
-        outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
-        break;
-
-      case Mode.OutlineAndAdditiveHidden:
-        outlineMaskMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
-        outlineFillMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always); // draw everywhere
-        outlineFillMaterial.SetFloat("_OutlineWidth", outlineWidth);
-        break;
-
-            case Mode.SilhouetteOnly:
-        outlineMaskMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
-        outlineFillMaterial.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Greater);
-        outlineFillMaterial.SetFloat("_OutlineWidth", 0f);
-        break;
-    }
   }
 }

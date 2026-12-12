@@ -68,8 +68,12 @@ public class OverlayHintsSceneContainer : MonoBehaviour
             return;
         }
 
+        var anchor = _currentHighlightable.HintAnchor;
+        if (anchor == null)
+            anchor = _currentCollider.transform;
+
         InteractWorldHint.Show(
-            _currentCollider.transform,
+            anchor,
             _currentHighlightable.HintLabel,
             _currentHighlightable.HintXOffset,
             _currentHighlightable.HintYOffset,
