@@ -1,0 +1,61 @@
+Third-party 3D models used in Chapter 03 (Level_10), downloaded from Sketchfab.
+All are under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+In the game their textures are turned to greyscale (Materials/Chapter03/Models) and they are rescaled;
+the kiosk's painted goods panels are hidden and replaced with modelled goods.
+Credit these authors in the game's credits.
+
+Kiosk/simple_90s_kiosk.glb
+  "Simple 90's Kiosk" by Vagabondare
+  https://sketchfab.com/3d-models/a04e69a838054f7cb39a635943ab9b0d
+
+KioskRow/low-poly_russian_kiosk_meal_bread_and_techno.glb
+  "Low-Poly Russian kiosk (meal, bread and techno)" by VovaRice
+  https://sketchfab.com/3d-models/bf81455b1fb141e4be2954be84f121d8
+
+Khrushchevka/khrushchevka_linear.glb
+  "Хрущевка линейная" by heu3becteh
+  https://sketchfab.com/3d-models/3d232f22cc7f4aa88955f2615ff8b602
+
+Khrushchevka/khrushchevka_linear_arch.glb
+  "Хрущевка линейная с аркой" by heu3becteh
+  https://sketchfab.com/3d-models/ca0cfd779ef24b629554a7b723710d87
+
+PanelHouse9/soviet_panel_house.glb
+  "Soviet Panel House" by mrsanya333
+  https://sketchfab.com/3d-models/75dc0bb868f64b9f920d3b85f307886c
+
+Streetlights/soviet_streetlight_pack_remake_and_part_2.glb
+  "Soviet Streetlight Pack (Remake and part 2)" by UnkaII
+  https://sketchfab.com/3d-models/eff51e05a3b5449895f6eb1312d7e881
+
+UtilityPole/rural_area_old_concrete_electric_utility_pole.glb
+  "Rural Area Old Concrete Electric Utility Pole" by Kuutti Siitonen (kuuttisiitonen)
+  https://sketchfab.com/3d-models/f8b3249e56484746b193389914df9331
+
+DeadTrees/psx_dead_tree_pack.glb
+  "PSX Dead Tree Pack" by FlunkedPunk
+  https://sketchfab.com/3d-models/40510061c9814223b204f03941e4c589
+
+BusStop/simple_bus_stop.glb
+  "Simple Bus Stop" by Vagabondare
+  https://sketchfab.com/3d-models/ac13a4bade94409fa688f1c4185f126d
+
+Cars/moskvich_412.glb
+  "Moskvich-412" by Vebis_V_stolb_GT
+  https://sketchfab.com/3d-models/9a79c07b636a44418a3fd9adb723f4f8
+
+Cars/lada_2107.glb
+  "Low Poly Lada 2107" by kulonee (ynesolefru)
+  https://sketchfab.com/3d-models/4d5aac74abed45eaafad6ff73f85501b
+
+Cars/vaz_2106.glb (the GLB from the model's source archive)
+  "VAZ-2106 Handpainted" by reramil
+  https://sketchfab.com/3d-models/ec5c5781e6d840829c4cbdf4da12124c
+
+Cars/zaz_968.glb
+  "Zaz 968 lowpoly" by Dmitriev Nikita (dmitriev_nd)
+  https://sketchfab.com/3d-models/8793fbfe9ec94110bbf6cca3a71d81c3
+
+Cars/uaz_452.glb
+  "UAZ-452 soviet minivan "Буханка"" by Anserkon (anserkon)
+  https://sketchfab.com/3d-models/ca2421bb1e354da4a3db6b8414a2ac55
