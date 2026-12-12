@@ -43,6 +43,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -101,3 +102,8 @@ InitTestScene*.unity*
 
 *.vsconfig
 ProfilerCaptures/
+
+# Narrative test scenes: generated from Chapter_02/03 by
+# Tools > Read of Mask > Narrative Test > Make Scenes (the builder and panel scripts stay tracked)
+/[Aa]ssets/_Project/Scenes/NarrativeTest/
+/[Aa]ssets/_Project/Scenes/NarrativeTest.meta
