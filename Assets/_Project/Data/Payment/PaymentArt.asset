@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8adef8230ff21374a999d87e3ec0a33b, type: 3}
+  m_Name: PaymentArt
+  m_EditorClassIdentifier: Assembly-CSharp::PaymentArt
+  Counter: {fileID: 0}
+  CounterWidth: 3.2
+  Tray: {fileID: 21300000, guid: b1944625d57f2ee45942fa3792f63729, type: 3}
+  TrayWidth: 0.6
+  HandOpen: {fileID: 21300000, guid: 06656a093d909894cbc97a8d8837eb3c, type: 3}
+  HandGrab: {fileID: 21300000, guid: bf8a90d693a37c4438fa975860260d26, type: 3}
+  HandWidth: 0.3
+  HandHotSpot: {x: 0.5, y: 0.93}
+  HandHoldSpot: {x: 0.5, y: 0.875}
+  SellerHand: {fileID: 21300000, guid: 9c21d769590099540b480bf92a9593c0, type: 3}
+  SellerHandWidth: 0.3
+  SellerHandHotSpot: {x: 0.5, y: 0.08}
+  PriceNote: {fileID: 21300000, guid: 42ea31bb1562d0d43b6714303fa495f9, type: 3}
+  PriceNoteWidth: 0.26
+  Digits:
+  - {fileID: 21300000, guid: 6864252e47a86d543a81278526ae934d, type: 3}
+  - {fileID: 21300000, guid: 69ad6e1c62f3e5a47936fb544023211a, type: 3}
+  - {fileID: 21300000, guid: 298a3d5a2cf2a6d4c9150f92f0e94501, type: 3}
+  - {fileID: 21300000, guid: 60d71d621f435324e8f646f48a376e55, type: 3}
+  - {fileID: 21300000, guid: 6b3edb1bab6a30a46a95b52908cf8e99, type: 3}
+  - {fileID: 21300000, guid: 303bb87c6a15ba8458c0f07c3131a102, type: 3}
+  - {fileID: 21300000, guid: 02082644ce2804c49866c493554cd7cb, type: 3}
+  - {fileID: 21300000, guid: a07aaf90dd03cdf429ac11f4a5be7353, type: 3}
+  - {fileID: 21300000, guid: 4c451c3adfa7bd8478e2dde66deeab08, type: 3}
+  - {fileID: 21300000, guid: bc13f3b17b80fd3408e96c84bfb31bfd, type: 3}
+  DigitHeight: 0.075

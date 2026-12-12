@@ -11,6 +11,13 @@ public class WorldHintLabel : MonoBehaviour
     private Camera    _camera;
     private int       _framesToCheck;   // TMP adds its icon sub-meshes a frame or two after the text changes
 
+    // as set up in the scene, to go back to after something borrowed the label (see the long Show)
+    private Canvas  _canvas;
+    private Vector3 _baseScale;
+    private int     _baseOrder;
+    private bool    _baseKnown;
+    private bool    _flatToScreen;   // borrowed by a close-up view: lie flat on the screen, as the camera sees it
+
     private void Awake()
     {
         _camera = Camera.main;
@@ -18,8 +25,18 @@ public class WorldHintLabel : MonoBehaviour
         if (_deviceAdaptiveHint == null)
             _deviceAdaptiveHint = GetComponentInChildren<DeviceAdaptiveHint>();
 
+        RememberBase();
         DrawEverythingOnTop();
         Hide();
+    }
+
+    private void RememberBase()
+    {
+        if (_baseKnown) return;
+        _baseKnown = true;
+        _canvas = GetComponent<Canvas>();
+        _baseScale = transform.localScale;
+        _baseOrder = _canvas.sortingOrder;
     }
 
     private void LateUpdate()
@@ -38,7 +55,9 @@ public class WorldHintLabel : MonoBehaviour
         transform.position = _target.position + _offset;
 
         Vector3 dir = transform.position - _camera.transform.position;
-        if (dir != Vector3.zero)
+        if (_flatToScreen)
+            transform.rotation = _camera.transform.rotation;
+        else if (dir != Vector3.zero)
             transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
     }
 
@@ -54,8 +73,40 @@ public class WorldHintLabel : MonoBehaviour
 
     public void Show(Transform target, string hintLabel, float xOffset, float yOffset, float zOffset)
     {
+        RememberBase();
+        transform.localScale = _baseScale;
+        _canvas.sortingOrder = _baseOrder;
+        _flatToScreen = false;
+        _deviceAdaptiveHint.ClearKeys();
+        Display(target, hintLabel, new Vector3(xOffset, yOffset, zOffset));
+    }
+
+    /// <summary>
+    /// For an interaction with controls of its own (the paying counter): the same label, with that
+    /// interaction's keys, `scale` times its usual size (the camera may be much nearer than a
+    /// player stands), flat on the screen whichever way the camera looks, and drawn at
+    /// `sortingOrder` (over that interaction's own sprites). The next
+    /// ordinary Show puts all of it back.
+    /// </summary>
+    public void Show(Transform target, string hintLabel, Vector3 offset,
+                     string keyboardKey, string xboxSpriteName, string playstationSpriteName, float scale, int sortingOrder)
+    {
+        RememberBase();
+        transform.localScale = _baseScale * scale;
+        _canvas.sortingOrder = sortingOrder;
+        _flatToScreen = true;
+        _deviceAdaptiveHint.SetKeys(keyboardKey, xboxSpriteName, playstationSpriteName);
+        Display(target, hintLabel, offset);
+    }
+
+    /// <summary>True while it's up on this target with this text.</summary>
+    public bool IsShowing(Transform target, string hintLabel) =>
+        _target == target && gameObject.activeSelf && _deviceAdaptiveHint.Label == hintLabel;
+
+    private void Display(Transform target, string hintLabel, Vector3 offset)
+    {
         _target  = target;
-        _offset  = new Vector3(xOffset, yOffset, zOffset);
+        _offset  = offset;
         _deviceAdaptiveHint.Label = hintLabel;
         _deviceAdaptiveHint.Refresh();
         gameObject.SetActive(true);
